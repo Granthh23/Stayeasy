@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Upload</title>
+</head>
+<body>
+    <h2>Debug Image Upload</h2>
+    <input type="file" id="fileInput" multiple accept="image/*">
+    <button onclick="testUpload()">Test Upload</button>
+    <div id="result"></div>
+
+    <script>
+        async function testUpload() {
+            const files = document.getElementById('fileInput').files;
+            if (files.length === 0) {
+                alert('Please select files');
+                return;
+            }
+
+            console.log('=== CLIENT SIDE ===');
+            console.log('Files selected:', files.length);
+            
+            const formData = new FormData();
+            for (let file of files) {
+                console.log('Adding file:', file.name, file.type, file.size);
+                formData.append('images', file);
+            }
+
+            // Log FormData
+            console.log('FormData entries:');
+            for (let [key, value] of formData.entries()) {
+                console.log(key, value);
+            }
+
+            try {
+                console.log('Sending request...');
+                const response = await fetch('http://localhost:5000/api/pgs/upload-images', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5NjNiNWZiNGFmZmVjNWEzOTA4ZDAxOSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc2ODY3MjU4NCwiZXhwIjoxNzY5Mjc3Mzg0fQ.hAMafldPn928De8dmYIx3AxQcRlhdudlfLxBB_HJLJs'
+                    },
+                    body: formData
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                
+                const result = await response.json();
+                console.log('Response data:', result);
+                
+                document.getElementById('result').innerHTML = `
+                    <h3>Success!</h3>
+                    <pre>${JSON.stringify(result, null, 2)}</pre>
+                `;
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('result').innerHTML = `
+                    <h3>Error!</h3>
+                    <pre>${error.message}</pre>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

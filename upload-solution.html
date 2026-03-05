@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Image Upload Solution</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .upload-area { border: 2px dashed #ccc; padding: 20px; margin: 20px 0; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 10px; background: #f8f9fa; border: 1px solid #dee2e6; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖼️ Local Image Upload Test</h1>
+        <p>This tests uploading local images and storing them with URL references in MongoDB.</p>
+        
+        <div class="upload-area">
+            <h3>Step 1: Select Images</h3>
+            <input type="file" id="fileInput" multiple accept="image/*">
+            <br><br>
+            <button onclick="uploadImages()">📤 Upload Images</button>
+        </div>
+        
+        <div id="result" class="result"></div>
+        
+        <div style="margin-top: 30px;">
+            <h3>📋 What This Does:</h3>
+            <ol>
+                <li><strong>Upload local images</strong> from your device</li>
+                <li><strong>Save files</strong> to server uploads folder</li>
+                <li><strong>Generate URLs</strong> like /uploads/image123.jpg</li>
+                <li><strong>Store URLs</strong> in MongoDB (not binary data)</li>
+                <li><strong>Display images</strong> using the URLs</li>
+            </ol>
+            
+            <h3>🔗 Test URLs:</h3>
+            <p>After upload, images will be accessible at:</p>
+            <code>http://localhost:5002/uploads/[filename]</code>
+        </div>
+    </div>
+
+    <script>
+        async function uploadImages() {
+            const files = document.getElementById('fileInput').files;
+            if (files.length === 0) {
+                alert('Please select images first');
+                return;
+            }
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="success">📤 Uploading images...</div>';
+
+            const formData = new FormData();
+            for (let file of files) {
+                console.log('Adding file:', file.name, file.type, file.size);
+                formData.append('images', file);
+            }
+
+            try {
+                const response = await fetch('http://localhost:5002/upload-images', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h3>✅ Upload Successful!</h3>
+                            <p><strong>Message:</strong> ${result.message}</p>
+                            <h4>📁 Uploaded Files:</h4>
+                            <ul>
+                                ${result.files.map(file => `
+                                    <li>
+                                        <strong>${file.originalName}</strong><br>
+                                        → <code>${file.url}</code><br>
+                                        <small>Size: ${file.originalName.length} chars</small>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                            
+                            <h4>🔗 Test URLs:</h4>
+                            ${result.imageUrls.map(url => `
+                                <div><a href="http://localhost:5002${url}" target="_blank">http://localhost:5002${url}</a></div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else {
+                    throw new Error(result.message || 'Upload failed');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h3>❌ Upload Failed</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

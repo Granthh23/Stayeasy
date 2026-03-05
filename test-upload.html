@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Upload</title>
+</head>
+<body>
+    <h2>Test Image Upload</h2>
+    <input type="file" id="fileInput" multiple accept="image/*">
+    <button onclick="uploadFiles()">Upload</button>
+    <div id="result"></div>
+
+    <script>
+        async function uploadFiles() {
+            const files = document.getElementById('fileInput').files;
+            if (files.length === 0) {
+                alert('Please select files');
+                return;
+            }
+
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('images', file);
+                console.log('Added file:', file.name);
+            }
+
+            // Show FormData contents
+            console.log('FormData entries:');
+            for (let [key, value] of formData.entries()) {
+                console.log(key, value);
+            }
+
+            try {
+                const response = await fetch('http://localhost:5000/api/pgs/upload-images', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY5NjNiNWZiNGFmZmVjNWEzOTA4ZDAxOSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc2ODY3MjU4NCwiZXhwIjoxNzY5Mjc3Mzg0fQ.hAMafldPn928De8dmYIx3AxQcRlhdudlfLxBB_HJLJs'
+                    },
+                    body: formData
+                });
+
+                const result = await response.json();
+                console.log('Success:', result);
+                document.getElementById('result').innerHTML = JSON.stringify(result, null, 2);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('result').innerHTML = 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
